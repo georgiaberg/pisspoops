@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POOPTIME ENTERTAINMENT PROTOCOL</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: #e0e0e0;
+    font-family: 'Courier New', monospace;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #video-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    opacity: 0.15;
+  }
+
+  #webcam {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+
+  #overlay {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    width: 100%;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  /* IDLE STATE */
+  #idle-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  #idle-screen h1 {
+    font-size: 1.4rem;
+    color: #444;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .scanning-text {
+    color: #555;
+    font-size: 0.9rem;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .big-btn {
+    font-family: 'Courier New', monospace;
+    font-size: 1.5rem;
+    padding: 1rem 3rem;
+    cursor: pointer;
+    border: 2px solid #ff3333;
+    background: #1a0000;
+    color: #ff3333;
+    border-radius: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 1rem;
+  }
+
+  .big-btn:hover {
+    background: #330000;
+    color: #ff5555;
+  }
+
+  #game-prompt-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  #video-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #pee-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  #name-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* COUNTDOWN STATE */
+  #countdown-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  #countdown-screen h2 {
+    font-size: 1.2rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  #countdown-timer {
+    font-size: 5rem;
+    font-weight: bold;
+    color: #ff3333;
+    text-shadow: 0 0 30px rgba(255, 50, 50, 0.5);
+  }
+
+  #countdown-subtext {
+    font-size: 0.9rem;
+    color: #555;
+  }
+
+  /* PROTOCOL ACTIVE */
+  #protocol-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 700px;
+  }
+
+  #protocol-header {
+    font-size: 0.9rem;
+    color: #ff3333;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  #flush-status {
+    font-size: 1rem;
+    padding: 0.5rem 1.5rem;
+    border-radius: 4px;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+  }
+
+  .flush-locked {
+    background: #330000;
+    color: #ff3333;
+    border: 1px solid #ff3333;
+  }
+
+  .flush-unlocked {
+    background: #003300;
+    color: #33ff33;
+    border: 1px solid #33ff33;
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  #question-display {
+    font-size: 2rem;
+    color: #fff;
+    padding: 1.5rem;
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  #question-from {
+    font-size: 0.8rem;
+    color: #666;
+    margin-top: -0.5rem;
+  }
+
+  #speech-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    color: #555;
+  }
+
+  #speech-indicator.listening {
+    color: #33ff33;
+  }
+
+  .mic-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #333;
+  }
+
+  .mic-dot.active {
+    background: #33ff33;
+    animation: pulse 0.5s ease-in-out infinite;
+  }
+
+  #live-transcript {
+    font-size: 1.3rem;
+    color: #aaa;
+    min-height: 3rem;
+    font-style: italic;
+    max-width: 90%;
+  }
+
+  #progress-bar {
+    width: 80%;
+    max-width: 400px;
+    height: 6px;
+    background: #222;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  #progress-fill {
+    height: 100%;
+    background: #ff3333;
+    transition: width 0.5s ease, background 0.5s ease;
+  }
+
+  #progress-fill.complete {
+    background: #33ff33;
+  }
+
+  #progress-text {
+    font-size: 0.8rem;
+    color: #555;
+  }
+
+  #waiting-pressure {
+    font-size: 1rem;
+    color: #ff6600;
+    min-height: 1.5rem;
+  }
+
+  #answer-controls {
+    display: flex;
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+
+  button {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    padding: 0.6rem 1.5rem;
+    cursor: pointer;
+    border: 1px solid #333;
+    background: #111;
+    color: #888;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  button:hover {
+    background: #1a1a1a;
+    color: #ccc;
+    border-color: #555;
+  }
+
+  button.primary {
+    border-color: #33ff33;
+    color: #33ff33;
+  }
+
+  button.danger {
+    border-color: #ff3333;
+    color: #ff3333;
+  }
+
+  #safe-exit-btn {
+    display: none;
+    margin-top: 1rem;
+    font-size: 1.1rem;
+    padding: 1rem 2rem;
+    border-color: #33ff33;
+    color: #33ff33;
+    background: #001a00;
+  }
+
+  #waiting-queue-info {
+    font-size: 0.8rem;
+    color: #444;
+  }
+
+  /* NO QUESTIONS STATE */
+  #no-questions {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    color: #555;
+  }
+
+  #no-questions p {
+    font-size: 1.2rem;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  @keyframes glitch {
+    0%, 100% { transform: translate(0); }
+    20% { transform: translate(-2px, 1px); }
+    40% { transform: translate(2px, -1px); }
+    60% { transform: translate(-1px, 2px); }
+    80% { transform: translate(1px, -2px); }
+  }
+
+  .glitch {
+    animation: glitch 0.3s linear;
+  }
+</style>
+</head>
+<body>
+
+<div id="video-container">
+  <video id="webcam" autoplay playsinline muted></video>
+</div>
+
+<div id="overlay">
+
+  <!-- IDLE: Peeing or Pooping? -->
+  <div id="idle-screen">
+    <h1 style="font-size: 3rem; color: #fff;">What are we doing?</h1>
+    <div style="display: flex; gap: 1.5rem; margin-top: 1rem;">
+      <button class="big-btn" onclick="choosePeeing()">Peeing</button>
+      <button class="big-btn" onclick="choosePooping()">Pooping</button>
+    </div>
+  </div>
+
+  <!-- PEE: instant reveal -->
+  <div id="pee-screen">
+    <h1 style="font-size: 1.8rem; color: #33ff33; margin-bottom: 1.5rem;">You're free.</h1>
+    <p style="font-size: 1.3rem; color: #ccc; margin-bottom: 1rem;">The flush handle on the side is fake.</p>
+    <p style="font-size: 1.5rem; color: #fff; margin-bottom: 0.5rem;">⬆ Lift the cover on top of the tank.</p>
+    <p style="font-size: 1.1rem; color: #888;">The real flush button is underneath.</p>
+    <p style="font-size: 0.75rem; color: #333; margin-top: 2rem;">This screen will reset in 30 seconds.</p>
+  </div>
+
+  <!-- PLAY A GAME: "Would you like to play a game?" -->
+  <div id="game-prompt-screen">
+    <h1 style="font-size: 2rem; color: #ff3333;">Would you like to play a game?</h1>
+    <button class="big-btn" onclick="startVideo()" style="margin-top: 1.5rem;">Yes</button>
+  </div>
+
+  <!-- VIDEO: plays video.mov then asks for name -->
+  <div id="video-screen">
+    <video id="intro-video" playsinline style="width: 100%; max-width: 600px; border: 1px solid #333; border-radius: 8px;"></video>
+    <button onclick="skipVideo()" style="margin-top: 1rem; font-family: 'Courier New', monospace; font-size: 0.8rem; padding: 0.5rem 1rem; background: none; border: 1px solid #333; color: #444; border-radius: 4px; cursor: pointer;">Skip</button>
+  </div>
+
+  <!-- NAME ENTRY -->
+  <div id="name-screen">
+    <h1 style="font-size: 1.8rem; color: #ff3333; margin-bottom: 0.5rem;">State your name for the record.</h1>
+    <p style="font-size: 0.9rem; color: #555; margin-bottom: 1.5rem;">This will be public.</p>
+    <input type="text" id="name-input-inside" placeholder="Your name..." maxlength="30"
+      style="font-family: 'Courier New', monospace; font-size: 1.3rem; padding: 0.8rem 1.2rem;
+      background: #111; color: #fff; border: 2px solid #ff3333; border-radius: 6px;
+      text-align: center; width: 80%; max-width: 350px; outline: none;">
+    <button class="big-btn" onclick="submitName()" style="margin-top: 1.5rem;">Begin</button>
+  </div>
+
+  <!-- PROTOCOL: active interrogation -->
+  <div id="protocol-screen">
+    <div id="protocol-header">⚠ POOPTIME ENTERTAINMENT PROTOCOL ACTIVE ⚠</div>
+
+    <div id="flush-status" class="flush-locked">🔒 FLUSH LOCKED</div>
+
+    <div id="question-display">Loading question...</div>
+    <div id="question-from"></div>
+
+    <div id="speech-indicator">
+      <span class="mic-dot"></span>
+      <span id="speech-status-text">microphone initializing...</span>
+    </div>
+
+    <div id="live-transcript">&nbsp;</div>
+
+    <div id="answer-controls">
+      <button class="primary" onclick="submitAnswer()">Submit Answer</button>
+      <button onclick="skipQuestion()">Refuse to Answer</button>
+    </div>
+
+    <div id="progress-bar"><div id="progress-fill" style="width: 0%"></div></div>
+    <div id="progress-text">0 / 3 questions answered</div>
+
+    <div id="waiting-pressure"></div>
+
+    <button id="safe-exit-btn" onclick="safeExit()">✅ FLUSH UNLOCKED — TAP TO FIND THE REAL FLUSH</button>
+  </div>
+
+  <!-- NO QUESTIONS waiting state -->
+  <div id="no-questions">
+    <p>Waiting for questions from outside...</p>
+    <p style="font-size: 0.8rem;">Tell people to go to the outside screen and ask you something.</p>
+  </div>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+
+let currentState = 'idle'; // idle, game-prompt, video, protocol
+let countdownInterval = null;
+let faceDetected = false;
+let recognition = null;
+let currentTranscript = '';
+let finalTranscript = '';
+let isListening = false;
+
+// ---- WEBCAM ----
+
+const video = document.getElementById('webcam');
+
+async function startWebcam() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: 640, height: 480 }
+    });
+    video.srcObject = stream;
+    video.onloadedmetadata = () => { video.play(); };
+  } catch (err) {
+    console.error('Webcam error:', err);
+  }
+}
+
+// ---- FLOW: Peeing → instant reveal | Pooping → game → video → protocol ----
+
+function choosePeeing() {
+  currentState = 'pee';
+  // Stop webcam — peeing users should not be filmed
+  if (video.srcObject) {
+    video.srcObject.getTracks().forEach(t => t.stop());
+    video.srcObject = null;
+  }
+  showScreen('pee-screen');
+  // Auto-reset after 30 seconds
+  setTimeout(() => { location.reload(); }, 30000);
+}
+
+function choosePooping() {
+  currentState = 'game-prompt';
+  socket.emit('face-detected');
+  showScreen('game-prompt-screen');
+}
+
+function startVideo() {
+  currentState = 'video';
+  showScreen('video-screen');
+  const introVideo = document.getElementById('intro-video');
+  introVideo.src = '/video.mov';
+  introVideo.play().catch(() => {
+    showNameScreen();
+  });
+  introVideo.onended = () => {
+    showNameScreen();
+  };
+  introVideo.onerror = () => {
+    showNameScreen();
+  };
+}
+
+function showNameScreen() {
+  currentState = 'name';
+  showScreen('name-screen');
+  document.getElementById('name-input-inside').focus();
+}
+
+function skipVideo() {
+  const introVideo = document.getElementById('intro-video');
+  introVideo.pause();
+  showNameScreen();
+}
+
+function submitName() {
+  const name = document.getElementById('name-input-inside').value.trim() || 'Anonymous';
+  socket.emit('set-name', { name: name });
+  activateProtocol();
+}
+
+function activateProtocol() {
+  currentState = 'protocol';
+  showScreen('protocol-screen');
+  socket.emit('activate-protocol');
+  initSpeechRecognition();
+}
+
+// ---- SPEECH RECOGNITION ----
+
+function initSpeechRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.getElementById('speech-status-text').textContent = 'Speech not supported — type answers below';
+    addManualInput();
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+
+  recognition.onstart = () => {
+    isListening = true;
+    document.querySelector('.mic-dot').classList.add('active');
+    document.getElementById('speech-status-text').textContent = 'listening... answer out loud';
+  };
+
+  recognition.onresult = (event) => {
+    let interim = '';
+    finalTranscript = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        finalTranscript += transcript;
+      } else {
+        interim += transcript;
+      }
+    }
+    currentTranscript = finalTranscript || interim;
+    document.getElementById('live-transcript').textContent = `"${currentTranscript}"`;
+    socket.emit('transcript-update', { text: currentTranscript });
+  };
+
+  recognition.onerror = (event) => {
+    if (event.error === 'no-speech') return;
+    console.error('Speech error:', event.error);
+    document.querySelector('.mic-dot').classList.remove('active');
+    document.getElementById('speech-status-text').textContent = `mic error: ${event.error}. retrying...`;
+    setTimeout(() => {
+      try { recognition.start(); } catch(e) {}
+    }, 1000);
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    document.querySelector('.mic-dot').classList.remove('active');
+    // Auto-restart if protocol is still active
+    if (currentState === 'protocol') {
+      setTimeout(() => {
+        try { recognition.start(); } catch(e) {}
+      }, 500);
+    }
+  };
+
+  try { recognition.start(); } catch(e) {}
+}
+
+function addManualInput() {
+  const controls = document.getElementById('answer-controls');
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.id = 'manual-answer';
+  input.placeholder = 'Type your answer...';
+  input.style.cssText = 'font-family: Courier New; font-size: 1rem; padding: 0.5rem; background: #111; color: #fff; border: 1px solid #333; border-radius: 4px; width: 100%;';
+  input.addEventListener('input', () => {
+    currentTranscript = input.value;
+    document.getElementById('live-transcript').textContent = `"${currentTranscript}"`;
+    socket.emit('transcript-update', { text: currentTranscript });
+  });
+  controls.parentNode.insertBefore(input, controls);
+}
+
+// ---- ACTIONS ----
+
+function submitAnswer() {
+  if (!currentTranscript.trim()) return;
+  socket.emit('answer-submitted', { text: currentTranscript });
+  currentTranscript = '';
+  finalTranscript = '';
+  document.getElementById('live-transcript').textContent = '\u00a0';
+  const manualInput = document.getElementById('manual-answer');
+  if (manualInput) manualInput.value = '';
+}
+
+function skipQuestion() {
+  socket.emit('skip-question');
+  currentTranscript = '';
+  finalTranscript = '';
+  document.getElementById('live-transcript').textContent = '\u00a0';
+}
+
+function safeExit() {
+  if (recognition) {
+    try { recognition.stop(); } catch(e) {}
+  }
+  socket.emit('safe-exit');
+  currentState = 'idle';
+  faceDetected = false;
+  // Brief black screen for privacy + reveal
+  document.getElementById('overlay').innerHTML = `
+    <div style="text-align: center;">
+      <h1 style="color: #33ff33; font-size: 2rem; margin-bottom: 1rem;">✅ CAMERA OFF</h1>
+      <p style="color: #ccc; font-size: 1.3rem; margin-bottom: 0.5rem;">The flush handle on the side is fake.</p>
+      <p style="font-size: 1.8rem; color: #fff; margin-bottom: 0.5rem;">⬆ Lift the cover on top of the tank.</p>
+      <p style="color: #888; font-size: 1.1rem;">The real flush button is underneath.</p>
+      <p style="color: #333; font-size: 0.8rem; margin-top: 2rem;">Page will reset in 15 seconds.</p>
+    </div>
+  `;
+  // Pause video
+  video.pause();
+  setTimeout(() => { location.reload(); }, 15000);
+}
+
+// ---- STATE UPDATES ----
+
+socket.on('state-update', (s) => {
+  if (currentState !== 'protocol') return;
+
+  // Progress
+  const pct = Math.min(100, (s.questionsAnswered / s.requiredAnswers) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent =
+    `${s.questionsAnswered} / ${s.requiredAnswers} questions answered`;
+
+  if (s.flushUnlocked) {
+    document.getElementById('progress-fill').classList.add('complete');
+    document.getElementById('flush-status').className = 'flush-unlocked';
+    document.getElementById('flush-status').textContent = '🔓 FLUSH UNLOCKED';
+    document.getElementById('safe-exit-btn').style.display = 'block';
+  }
+
+  // Waiting pressure
+  if (s.waitingCount > 0) {
+    let msg = `⚠ ${s.waitingCount} person${s.waitingCount > 1 ? 's' : ''} waiting outside`;
+    if (s.waitingCount >= 3) msg += ' — WRAP IT UP';
+    if (s.waitingCount >= 5) msg += ' !!!';
+    document.getElementById('waiting-pressure').textContent = msg;
+  } else {
+    document.getElementById('waiting-pressure').textContent = '';
+  }
+});
+
+socket.on('new-question', (q) => {
+  document.getElementById('question-display').textContent = q.text;
+  document.getElementById('question-from').textContent = q.from !== 'SYSTEM' ? `— asked by ${q.from}` : '';
+  document.getElementById('question-display').classList.add('glitch');
+  setTimeout(() => document.getElementById('question-display').classList.remove('glitch'), 300);
+
+  // Reset transcript
+  currentTranscript = '';
+  finalTranscript = '';
+  document.getElementById('live-transcript').textContent = '\u00a0';
+});
+
+// ---- SCREEN MANAGEMENT ----
+
+function showScreen(id) {
+  ['idle-screen', 'pee-screen', 'game-prompt-screen', 'video-screen', 'name-screen', 'protocol-screen', 'no-questions'].forEach(s => {
+    document.getElementById(s).style.display = 'none';
+  });
+  document.getElementById(id).style.display = 'flex';
+}
+
+// ---- INIT ----
+startWebcam();
+</script>
+</body>
+</html>

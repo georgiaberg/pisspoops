@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OUTSIDE — Pooptime Protocol</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: #e0e0e0;
+    font-family: 'Courier New', monospace;
+    min-height: 100vh;
+    padding: 1.5rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  header h1 {
+    font-size: 1.3rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+
+  /* STATUS PANEL */
+  #status-panel {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    border: 1px solid #222;
+    border-radius: 8px;
+    background: #0d0d0d;
+  }
+
+  #occupancy-status {
+    font-size: 2rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+  }
+
+  .status-vacant {
+    color: #33ff33;
+  }
+
+  .status-occupied {
+    color: #ff3333;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  #elapsed-timer {
+    font-size: 3rem;
+    color: #ff6600;
+    font-weight: bold;
+    margin: 0.5rem 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #protocol-status-text {
+    font-size: 0.9rem;
+    color: #555;
+  }
+
+  /* LIVE Q&A */
+  #live-qa {
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    border: 1px solid #222;
+    border-radius: 8px;
+    background: #0d0d0d;
+    display: none;
+  }
+
+  #live-qa h2 {
+    font-size: 0.9rem;
+    color: #ff3333;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+  }
+
+  #current-question-display {
+    font-size: 1.6rem;
+    color: #fff;
+    margin-bottom: 0.5rem;
+    line-height: 1.4;
+  }
+
+  #current-question-from {
+    font-size: 0.8rem;
+    color: #555;
+    margin-bottom: 1rem;
+  }
+
+  #live-transcript-outside {
+    font-size: 1.4rem;
+    color: #33ff33;
+    font-style: italic;
+    min-height: 2rem;
+    padding: 1rem;
+    background: #0a1a0a;
+    border: 1px solid #1a331a;
+    border-radius: 4px;
+  }
+
+  #live-transcript-label {
+    font-size: 0.7rem;
+    color: #336633;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.3rem;
+  }
+
+  /* QUESTION SUBMISSION */
+  #submit-section {
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    border: 1px solid #222;
+    border-radius: 8px;
+    background: #0d0d0d;
+  }
+
+  #submit-section h2 {
+    font-size: 0.9rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+  }
+
+  #question-form {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  #question-input {
+    flex: 1;
+    font-family: 'Courier New', monospace;
+    font-size: 1rem;
+    padding: 0.75rem;
+    background: #111;
+    color: #fff;
+    border: 1px solid #333;
+    border-radius: 4px;
+    outline: none;
+  }
+
+  #question-input:focus {
+    border-color: #555;
+  }
+
+  #question-input::placeholder {
+    color: #444;
+  }
+
+  #name-input {
+    width: 120px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    padding: 0.75rem;
+    background: #111;
+    color: #fff;
+    border: 1px solid #333;
+    border-radius: 4px;
+    outline: none;
+  }
+
+  button {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    padding: 0.75rem 1.2rem;
+    cursor: pointer;
+    border: 1px solid #333;
+    background: #111;
+    color: #888;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  button:hover {
+    background: #1a1a1a;
+    color: #ccc;
+    border-color: #555;
+  }
+
+  button.primary {
+    border-color: #ff3333;
+    color: #ff3333;
+  }
+
+  button.primary:hover {
+    background: #1a0000;
+  }
+
+  #queue-display {
+    font-size: 0.8rem;
+    color: #555;
+    margin-top: 0.5rem;
+  }
+
+  /* WAITING */
+  #waiting-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    padding: 1rem 1.5rem;
+    border: 1px solid #222;
+    border-radius: 8px;
+    background: #0d0d0d;
+  }
+
+  #waiting-count {
+    font-size: 1.2rem;
+    color: #ff6600;
+  }
+
+  #wait-btn {
+    border-color: #ff6600;
+    color: #ff6600;
+  }
+
+  /* SESSION LOG */
+  #session-log {
+    margin-bottom: 2rem;
+  }
+
+  #session-log h2 {
+    font-size: 0.9rem;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+  }
+
+  .qa-entry {
+    padding: 1rem;
+    border: 1px solid #1a1a1a;
+    border-radius: 4px;
+    margin-bottom: 0.5rem;
+    background: #0d0d0d;
+  }
+
+  .qa-question {
+    color: #888;
+    font-size: 0.9rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .qa-answer {
+    color: #33ff33;
+    font-size: 1.1rem;
+  }
+
+  .qa-meta {
+    color: #333;
+    font-size: 0.7rem;
+    margin-top: 0.3rem;
+  }
+
+  #progress-outside {
+    text-align: center;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+    color: #555;
+  }
+
+  #progress-outside .count {
+    color: #ff3333;
+    font-size: 1.1rem;
+    font-weight: bold;
+  }
+
+  #progress-outside .count.done {
+    color: #33ff33;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* MOBILE FRIENDLY */
+  @media (max-width: 600px) {
+    #question-form { flex-direction: column; }
+    #name-input { width: 100%; }
+    #current-question-display { font-size: 1.3rem; }
+    #live-transcript-outside { font-size: 1.1rem; }
+    #elapsed-timer { font-size: 2.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚽 Pooptime Entertainment Protocol — Outside View</h1>
+</header>
+
+<!-- STATUS -->
+<div id="status-panel">
+  <div id="occupancy-status" class="status-vacant">VACANT</div>
+  <div id="elapsed-timer" style="display: none;">0:00</div>
+  <div id="protocol-status-text"></div>
+</div>
+
+<!-- PROGRESS -->
+<div id="progress-outside" style="display: none;">
+  <span class="count" id="progress-count">0</span> / <span id="progress-required">3</span> questions answered
+  <span id="flush-text"></span>
+</div>
+
+<!-- LIVE Q&A -->
+<div id="live-qa">
+  <h2>🔴 Live Interrogation</h2>
+  <div id="current-question-display"></div>
+  <div id="current-question-from"></div>
+  <div id="live-transcript-label">Their answer (live):</div>
+  <div id="live-transcript-outside">&nbsp;</div>
+</div>
+
+<!-- SUBMIT QUESTION -->
+<div id="submit-section">
+  <h2>Ask them a question</h2>
+  <div id="question-form">
+    <input type="text" id="name-input" placeholder="Your name" maxlength="20">
+    <input type="text" id="question-input" placeholder="Ask the occupant anything..." maxlength="200">
+    <button class="primary" onclick="submitQuestion()">Send</button>
+  </div>
+  <div id="queue-display"></div>
+</div>
+
+<!-- WAITING -->
+<div id="waiting-section">
+  <div id="waiting-count">0 people waiting</div>
+  <button id="wait-btn" onclick="toggleWait()">I'm Waiting</button>
+</div>
+
+<!-- SESSION LOG -->
+<div id="session-log">
+  <h2>Answered So Far This Session</h2>
+  <div id="log-entries"></div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+let isWaiting = false;
+let elapsedInterval = null;
+let sessionStart = null;
+
+// ---- QUESTION SUBMISSION ----
+
+function submitQuestion() {
+  const input = document.getElementById('question-input');
+  const nameInput = document.getElementById('name-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  socket.emit('submit-question', {
+    text: text,
+    from: nameInput.value.trim() || 'Anonymous'
+  });
+
+  input.value = '';
+  input.focus();
+
+  // Save name
+  if (nameInput.value.trim()) {
+    localStorage.setItem('pooptime-name', nameInput.value.trim());
+  }
+}
+
+// Enter key support
+document.getElementById('question-input').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') submitQuestion();
+});
+
+// Load saved name
+const savedName = localStorage.getItem('pooptime-name');
+if (savedName) document.getElementById('name-input').value = savedName;
+
+// ---- WAITING ----
+
+function toggleWait() {
+  isWaiting = !isWaiting;
+  const btn = document.getElementById('wait-btn');
+  if (isWaiting) {
+    socket.emit('join-wait');
+    btn.textContent = 'Leave Queue';
+    btn.style.borderColor = '#333';
+    btn.style.color = '#555';
+  } else {
+    socket.emit('leave-wait');
+    btn.textContent = "I'm Waiting";
+    btn.style.borderColor = '#ff6600';
+    btn.style.color = '#ff6600';
+  }
+}
+
+// ---- ELAPSED TIMER ----
+
+function startElapsed(startTime) {
+  sessionStart = startTime;
+  const timerEl = document.getElementById('elapsed-timer');
+  timerEl.style.display = 'block';
+
+  if (elapsedInterval) clearInterval(elapsedInterval);
+  elapsedInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+    const mins = Math.floor(elapsed / 60);
+    const secs = elapsed % 60;
+    timerEl.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+
+    // Get progressively more orange/red
+    if (elapsed > 300) {
+      timerEl.style.color = '#ff0000';
+    } else if (elapsed > 120) {
+      timerEl.style.color = '#ff3300';
+    }
+  }, 1000);
+}
+
+function stopElapsed() {
+  if (elapsedInterval) clearInterval(elapsedInterval);
+  document.getElementById('elapsed-timer').style.display = 'none';
+  document.getElementById('elapsed-timer').style.color = '#ff6600';
+}
+
+// ---- STATE UPDATES ----
+
+socket.on('state-update', (s) => {
+  const statusEl = document.getElementById('occupancy-status');
+  const protocolText = document.getElementById('protocol-status-text');
+  const liveQA = document.getElementById('live-qa');
+  const progressEl = document.getElementById('progress-outside');
+
+  if (s.occupied) {
+    statusEl.textContent = s.occupantName ? `OCCUPIED — ${s.occupantName}` : 'OCCUPIED';
+    statusEl.className = 'status-occupied';
+
+    if (s.sessionStartTime && !elapsedInterval) {
+      startElapsed(s.sessionStartTime);
+    }
+
+    if (s.protocolActive) {
+      protocolText.textContent = '⚠ PROTOCOL ACTIVE — INTERROGATION IN PROGRESS';
+      protocolText.style.color = '#ff3333';
+      liveQA.style.display = 'block';
+      progressEl.style.display = 'block';
+
+      // Current question
+      if (s.currentQuestion) {
+        document.getElementById('current-question-display').textContent = s.currentQuestion.text || s.currentQuestion;
+      } else {
+        document.getElementById('current-question-display').textContent = 'Waiting for next question...';
+      }
+
+      // Progress
+      const countEl = document.getElementById('progress-count');
+      countEl.textContent = s.questionsAnswered;
+      document.getElementById('progress-required').textContent = s.requiredAnswers;
+
+      if (s.flushUnlocked) {
+        countEl.className = 'count done';
+        document.getElementById('flush-text').textContent = ' — 🔓 FLUSH UNLOCKED';
+      } else {
+        countEl.className = 'count';
+        document.getElementById('flush-text').textContent = ' — 🔒 FLUSH LOCKED';
+      }
+    } else {
+      protocolText.textContent = 'Protocol initiating...';
+      protocolText.style.color = '#555';
+    }
+  } else {
+    statusEl.textContent = 'VACANT';
+    statusEl.className = 'status-vacant';
+    protocolText.textContent = '';
+    liveQA.style.display = 'none';
+    progressEl.style.display = 'none';
+    stopElapsed();
+
+    // Clear session log
+    document.getElementById('log-entries').innerHTML = '';
+
+    // Reset waiting
+    if (isWaiting) {
+      isWaiting = false;
+      const btn = document.getElementById('wait-btn');
+      btn.textContent = "I'm Waiting";
+      btn.style.borderColor = '#ff6600';
+      btn.style.color = '#ff6600';
+    }
+  }
+
+  // Waiting count
+  document.getElementById('waiting-count').textContent =
+    `${s.waitingCount} ${s.waitingCount === 1 ? 'person' : 'people'} waiting`;
+
+  // Queue
+  if (s.queueLength > 0) {
+    document.getElementById('queue-display').textContent =
+      `${s.queueLength} question${s.queueLength > 1 ? 's' : ''} in queue`;
+  } else {
+    document.getElementById('queue-display').textContent = '';
+  }
+
+  // Session log
+  if (s.sessionLog && s.sessionLog.length > 0) {
+    const logEl = document.getElementById('log-entries');
+    logEl.innerHTML = s.sessionLog.map(qa => `
+      <div class="qa-entry">
+        <div class="qa-question">Q: ${escapeHtml(qa.question)}</div>
+        <div class="qa-answer">${escapeHtml(qa.answer)}</div>
+        <div class="qa-meta">asked by ${escapeHtml(qa.from)}</div>
+      </div>
+    `).reverse().join('');
+  }
+});
+
+// Live transcript
+socket.on('transcript-update', (data) => {
+  document.getElementById('live-transcript-outside').textContent =
+    data.text ? `"${data.text}"` : '\u00a0';
+});
+
+// Answer finalized
+socket.on('answer-finalized', (data) => {
+  document.getElementById('live-transcript-outside').textContent = '\u00a0';
+});
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>

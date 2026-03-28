@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pooptime Protocol — Public Log</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: #e0e0e0;
+    font-family: 'Courier New', monospace;
+    min-height: 100vh;
+    padding: 2rem;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #1a1a1a;
+  }
+
+  header h1 {
+    font-size: 1.5rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 0.5rem;
+  }
+
+  header p {
+    color: #444;
+    font-size: 0.85rem;
+  }
+
+  /* LIVE STATUS */
+  #live-banner {
+    text-align: center;
+    padding: 1rem;
+    margin-bottom: 2rem;
+    border: 1px solid #222;
+    border-radius: 6px;
+    background: #0d0d0d;
+  }
+
+  #live-banner.active {
+    border-color: #ff3333;
+    background: #0d0000;
+  }
+
+  #live-status-text {
+    font-size: 1.1rem;
+    color: #555;
+  }
+
+  #live-banner.active #live-status-text {
+    color: #ff3333;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  #live-question {
+    margin-top: 0.75rem;
+    font-size: 1rem;
+    color: #fff;
+    display: none;
+  }
+
+  #live-answer {
+    margin-top: 0.5rem;
+    font-size: 1rem;
+    color: #33ff33;
+    font-style: italic;
+    display: none;
+  }
+
+  /* STATS */
+  #stats {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .stat-box {
+    flex: 1;
+    min-width: 120px;
+    text-align: center;
+    padding: 1rem;
+    border: 1px solid #1a1a1a;
+    border-radius: 6px;
+    background: #0d0d0d;
+  }
+
+  .stat-number {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #ff6600;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 0.3rem;
+  }
+
+  /* SESSIONS */
+  .session {
+    margin-bottom: 1.5rem;
+    border: 1px solid #1a1a1a;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .session-header {
+    padding: 0.75rem 1rem;
+    background: #111;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .session-number {
+    font-size: 0.9rem;
+    color: #ff6600;
+    font-weight: bold;
+  }
+
+  .session-meta {
+    font-size: 0.75rem;
+    color: #444;
+  }
+
+  .session-qa {
+    padding: 0.75rem 1rem;
+    border-top: 1px solid #1a1a1a;
+  }
+
+  .session-qa:nth-child(even) {
+    background: #0d0d0d;
+  }
+
+  .sq-question {
+    color: #888;
+    font-size: 0.85rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .sq-answer {
+    color: #33ff33;
+    font-size: 1rem;
+  }
+
+  .sq-from {
+    color: #333;
+    font-size: 0.7rem;
+    margin-top: 0.2rem;
+  }
+
+  #no-sessions {
+    text-align: center;
+    color: #333;
+    font-size: 1rem;
+    padding: 3rem;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚽 Pooptime Protocol</h1>
+  <p>A public record of bathroom interrogations</p>
+</header>
+
+<!-- LIVE STATUS -->
+<div id="live-banner">
+  <div id="live-status-text">No active session</div>
+  <div id="live-question"></div>
+  <div id="live-answer"></div>
+</div>
+
+<!-- STATS -->
+<div id="stats">
+  <div class="stat-box">
+    <div class="stat-number" id="stat-sessions">0</div>
+    <div class="stat-label">Sessions</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-number" id="stat-questions">0</div>
+    <div class="stat-label">Questions Asked</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-number" id="stat-time">0:00</div>
+    <div class="stat-label">Total Time on Toilet</div>
+  </div>
+</div>
+
+<!-- PAST SESSIONS -->
+<div id="sessions-container">
+  <div id="no-sessions">No interrogations yet. Someone needs to use the bathroom.</div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+
+// ---- LIVE STATUS ----
+
+socket.on('state-update', (s) => {
+  const banner = document.getElementById('live-banner');
+  const statusText = document.getElementById('live-status-text');
+  const liveQ = document.getElementById('live-question');
+  const liveA = document.getElementById('live-answer');
+
+  if (s.occupied && s.protocolActive) {
+    banner.className = 'active';
+    statusText.textContent = s.occupantName
+      ? `🔴 LIVE — ${s.occupantName} is being interrogated right now`
+      : '🔴 LIVE — Someone is being interrogated right now';
+    if (s.currentQuestion) {
+      liveQ.style.display = 'block';
+      liveQ.textContent = 'Current question: ' + (s.currentQuestion.text || s.currentQuestion);
+    }
+  } else if (s.occupied) {
+    banner.className = '';
+    statusText.textContent = '⏳ Someone is in there... protocol initiating soon';
+    liveQ.style.display = 'none';
+    liveA.style.display = 'none';
+  } else {
+    banner.className = '';
+    statusText.textContent = 'No active session';
+    liveQ.style.display = 'none';
+    liveA.style.display = 'none';
+  }
+});
+
+socket.on('transcript-update', (data) => {
+  const liveA = document.getElementById('live-answer');
+  if (data.text) {
+    liveA.style.display = 'block';
+    liveA.textContent = '"' + data.text + '"';
+  }
+});
+
+socket.on('answer-finalized', () => {
+  document.getElementById('live-answer').style.display = 'none';
+});
+
+// ---- SESSIONS LOG ----
+
+socket.on('sessions-update', (sessions) => {
+  const container = document.getElementById('sessions-container');
+
+  if (sessions.length === 0) {
+    container.innerHTML = '<div id="no-sessions">No interrogations yet. Someone needs to use the bathroom.</div>';
+    updateStats(sessions);
+    return;
+  }
+
+  container.innerHTML = sessions.map((session, i) => {
+    const num = sessions.length - i;
+    const time = new Date(session.timestamp);
+    const duration = Math.floor(session.duration / 1000);
+    const mins = Math.floor(duration / 60);
+    const secs = duration % 60;
+
+    const qas = session.qas.map(qa => `
+      <div class="session-qa">
+        <div class="sq-question">Q: ${escapeHtml(qa.question)}</div>
+        <div class="sq-answer">${escapeHtml(qa.answer)}</div>
+        <div class="sq-from">asked by ${escapeHtml(qa.from)}</div>
+      </div>
+    `).join('');
+
+    return `
+      <div class="session">
+        <div class="session-header">
+          <span class="session-number">Session #${num} — ${escapeHtml(session.occupantName || 'Anonymous')}</span>
+          <span class="session-meta">${time.toLocaleTimeString()} — ${mins}m ${secs}s — ${session.totalQuestions} answered</span>
+        </div>
+        ${qas}
+      </div>
+    `;
+  }).reverse().join('');
+
+  updateStats(sessions);
+});
+
+function updateStats(sessions) {
+  document.getElementById('stat-sessions').textContent = sessions.length;
+
+  let totalQs = 0;
+  let totalTime = 0;
+  sessions.forEach(s => {
+    totalQs += s.qas.length;
+    totalTime += s.duration;
+  });
+
+  document.getElementById('stat-questions').textContent = totalQs;
+
+  const totalSecs = Math.floor(totalTime / 1000);
+  const mins = Math.floor(totalSecs / 60);
+  const secs = totalSecs % 60;
+  document.getElementById('stat-time').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>
